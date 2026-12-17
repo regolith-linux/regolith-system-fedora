@@ -1,0 +1,31 @@
+# Kept by hand: regolith-system-fedora has no debian/ and isn't in porting/fedora/repos.json. Same layout as the files
+# porting/scripts/gen-fedora-packaging.py writes for the other Regolith repos; Version-Release come from the spec.
+# Packit builds this repo in COPR, in the stages of the apt archive (archive.regolith-desktop.com):
+#   pull request -> a Packit COPR project, reported as a check on the PR   (Ubuntu: test-pr.yml)
+#   push to default branch -> @regolith/regolith-unstable   (Ubuntu: publish-unstable.yml)
+#   GitHub release v* -> @regolith/regolith-testing   (Ubuntu: publish-testing.yml); the tag is made by
+#     hand here, as v<spec Version>
+# Stable (@regolith/regolith) is promoted from testing by hand, like voulage's Promote Stage.
+# The SRPM recipe is .copr/Makefile (also COPR's make_srpm), so both paths build the same source RPM.
+specfile_path: fedora/regolith-system-fedora.spec
+upstream_package_name: regolith-system-fedora
+downstream_package_name: regolith-system-fedora
+upstream_tag_template: "v{version}"
+srpm_build_deps: [make, rpm-build, git-core, tar, gzip]
+actions:
+  get-current-version: make -s -f .copr/Makefile version
+  create-archive: make -s -f .copr/Makefile packit-archive
+  fix-spec-file: make -s -f .copr/Makefile packit-spec
+jobs:
+  - job: copr_build
+    trigger: pull_request
+    targets: [fedora-all-x86_64, fedora-all-aarch64]
+    additional_repos: ["copr://@regolith/regolith-unstable"]
+  - job: copr_build
+    trigger: commit
+    owner: "@regolith"
+    project: regolith-unstable
+  - job: copr_build
+    trigger: release
+    owner: "@regolith"
+    project: regolith-testing
